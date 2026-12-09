@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# Eval output is reproducible; don't commit it.
+evals/results/
+
+# Local models are large; keep them out of the repo.
+*.gguf
