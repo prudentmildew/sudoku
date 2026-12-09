@@ -10,14 +10,13 @@
 import type { Seed } from '../core/prng';
 
 /**
- * The Seed the URL currently holds, or null when seedless. No seed validation
- * anywhere (D25): any non-empty string is honored as-is. An empty `?seed=`
- * is treated as seedless (D27) rather than as a Seed, since a typed-empty
- * input yields a fresh random Seed and never reaches the URL.
+ * The Seed the URL holds, or null when the seed parameter is absent
+ * (seedless, D27). No seed validation anywhere (D25): any string — including
+ * the empty string, whose Puzzle the golden vectors already pin (D23) — is
+ * honored as-is.
  */
 export function readSeedFromUrl(): Seed | null {
-  const seed = new URLSearchParams(window.location.search).get('seed');
-  return seed === null || seed === '' ? null : seed;
+  return new URLSearchParams(window.location.search).get('seed');
 }
 
 /** Rewrite the current entry to carry `seed` — for seedless cold loads (D29). */

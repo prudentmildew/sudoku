@@ -18,8 +18,11 @@ import {
   replaceSeedInUrl,
 } from './url';
 
-/** How a game's Seed reaches the history entry (D29). */
-type HistoryMode = 'push' | 'replace' | 'leave';
+/**
+ * How a game's Seed reaches the history entry (D29): user-initiated games
+ * push, a seedless cold load replaces, and a restored URL keeps its entry.
+ */
+type HistoryMode = 'push' | 'replace' | 'keep';
 
 /** The seed strip's live parts: the Seed text, the typed-seed input, buttons. */
 interface SeedStrip {
@@ -109,21 +112,21 @@ export function main(): void {
 }
 
 /**
- * Boot and history (D27, D29): a popstate regenerates a fresh board from
- * whatever Seed the URL holds — the Puzzle, never progress. Cold load: the
- * URL's Seed wins; a seedless load auto-starts a random-seeded game via
- * replaceState, so Back never returns to a seedless entry.
+ * Boot (D27, D29): restore a fresh board from whatever Seed the URL holds —
+ * both on cold load and on every popstate, so Back/Forward restore the
+ * Puzzle, never progress. A truly seedless popstate is unreachable under
+ * D29's lifecycle (cold loads replaceState their entry), but if one arrives,
+ * mint a Seed and rewrite the entry so the URL stays truthful.
  */
 function boot(startGame: (seed: Seed, history: HistoryMode) => void): void {
-  onPopstate(() => {
+  function restoreFromUrl(): void {
     const seed = readSeedFromUrl();
     if (seed === null) startGame(randomSeed(), 'replace');
-    else startGame(seed, 'leave');
-  });
+    else startGame(seed, 'keep');
+  }
 
-  const initialSeed = readSeedFromUrl();
-  if (initialSeed === null) startGame(randomSeed(), 'replace');
-  else startGame(initialSeed, 'leave');
+  onPopstate(restoreFromUrl);
+  restoreFromUrl();
 }
 
 /**
