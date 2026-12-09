@@ -20,7 +20,12 @@
             "name": "document",
             "message": "core/ must stay DOM-free (ADR-0001): move DOM access to ui/."
           }
-        ],
+        ]
+      }
+    },
+    {
+      "files": ["src/core/**/*.ts"],
+      "rules": {
         "no-restricted-imports": [
           "error",
           {
