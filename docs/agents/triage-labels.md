@@ -13,6 +13,6 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
-`in-progress` is local to this repo (no mattpocock/skills counterpart): it marks a claimed ticket, replacing `ready-for-agent` for the ticket's working life. Claiming mechanics live in `docs/agents/issue-tracker.md` § Claiming tickets.
+`in-progress` is local to this repo (no mattpocock/skills counterpart): it marks a claimed ticket, replacing `ready-for-agent` for the ticket's working life. It mirrors the **Status** field on the [Sudoku (Qwen4)](https://github.com/users/prudentmildew/projects/5) project (Todo / In Progress / Done); a GitHub workflow keeps label and board status in sync in both directions, so tooling only ever needs to touch labels — no project scope required. Claiming mechanics live in `docs/agents/issue-tracker.md` § Claiming tickets.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
