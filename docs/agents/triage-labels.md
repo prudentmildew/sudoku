@@ -9,7 +9,10 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 | `ready-for-agent`          | `ready-for-agent`    | Fully specified, ready for an AFK agent  |
 | `ready-for-human`          | `ready-for-human`    | Requires human implementation            |
 | `wontfix`                  | `wontfix`            | Will not be actioned                     |
+| *(no counterpart)*         | `in-progress`        | Claimed; an agent or human is working it |
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
+
+`in-progress` is local to this repo (no mattpocock/skills counterpart): it marks a claimed ticket, replacing `ready-for-agent` for the ticket's working life. Claiming mechanics live in `docs/agents/issue-tracker.md` § Claiming tickets.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.

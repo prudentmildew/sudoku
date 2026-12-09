@@ -2,6 +2,18 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
+## Claiming tickets
+
+When picking up an implementation ticket — in any flow, wayfinding or direct — that is open and labelled `ready-for-agent`, claim it as the session's first write, in one atomic call:
+
+```
+gh issue edit <n> --add-label "in-progress" --remove-label "ready-for-agent" --add-assignee @me
+```
+
+- `@me` is the authenticated account (the repo owner), so a claimed ticket is assigned to the human while an agent drives it.
+- `in-progress` replaces `ready-for-agent` for the ticket's working life, so frontier queries never offer a claimed ticket. A mid-ticket pause (see `docs/agents/checkpointing.md`) keeps both the label and the assignee — the handoff comment carries resumption context.
+- The wayfinding **Claim** convention below is this same rule, specialized.
+
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
