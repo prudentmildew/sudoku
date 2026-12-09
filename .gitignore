@@ -1,4 +1,6 @@
 .DS_Store
+node_modules
+dist
 
 # Agent-local settings; don't commit them.
 **/.claude/settings.local.json

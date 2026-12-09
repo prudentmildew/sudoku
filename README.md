@@ -2,7 +2,7 @@
 
 A minimal, single-player sudoku game for the browser, built from scratch in TypeScript with no framework. The learning focus is state management without a framework.
 
-**Status:** research and planning — no application code yet.
+**Status:** scaffolding in place — toolchain and module boundary established; game behaviour lands in vertical slices.
 
 ## Planned stack
 
@@ -20,12 +20,32 @@ A minimal, single-player sudoku game for the browser, built from scratch in Type
 
 Full research with primary-source citations: [`docs/research/sudoku-solver-generator.md`](docs/research/sudoku-solver-generator.md).
 
+## Development
+
+Requires **Node ^22.12** (recommended; `engines` allows 22.12 and up). The locked plan and all decisions live in [spec #7](https://github.com/prudentmildew/sudoku-qwen4/issues/7).
+
+```sh
+npm ci
+npm run dev        # vite dev server
+npm run lint       # oxlint (includes the core/ui boundary rules)
+npm run typecheck  # tsc --noEmit (strict + noUncheckedIndexedAccess + exactOptionalPropertyTypes)
+npm test           # vitest run (node environment, no globals)
+npm run build      # typecheck + vite build
+```
+
+The `src/` split is enforced by lint, per [ADR 0001](docs/adr/0001-core-ui-boundary.md):
+
+- `src/core/` — DOM-free game logic (board, rules, game, prng, solver, generate). A `window`/`document` reference or an import from `ui/` fails lint on the spot.
+- `src/ui/` — browser-only wiring (main, dom, render, url). `ui/ → core/` is the only public direction; no barrel files.
+- Tests are co-located `*.test.ts` next to their module, importing `describe`/`it`/`expect` explicitly from `vitest`, running in the default `node` environment. A test that needs a DOM means the code under test has leaked.
+
 ## Repository layout
 
 - `GLOSSARY.md` — domain model and terminology (single source of truth for vocabulary)
+- `src/core/` — DOM-free game logic; `src/ui/` — browser-only wiring (see above)
 - `docs/research/` — research findings feeding implementation decisions
 - `docs/agents/` — agent conventions (issue tracker, triage labels, domain docs)
-- `docs/adr/` — architecture decision records (empty so far)
+- `docs/adr/` — architecture decision records
 - `.agents/` — agent skill definitions
 
 ## Contributing / agent workflow
