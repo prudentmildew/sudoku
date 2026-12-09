@@ -65,13 +65,18 @@ The spec issue itself should number its decisions so slices 1–3 can cite them.
 
 ## Resuming in a fresh context
 
+Spec phase is complete (issue #7, decisions D1–D46). Next phase: file the three
+vertical-slice tickets as **sub-issues of #7** (`spec`, `ready-for-agent`;
+`Blocked by` edges only where a slice genuinely needs another).
+
 To pick this up:
 
-1. Read this file, then `gh issue view 1` (map) and `GLOSSARY.md`.
-2. Confirm the nomenclature above with the user.
-3. Decide: map-faithful one-shot vs. ticket-faithful five passes. Default
-   recommendation: map-faithful one-shot + verification pass; escalate to the
-   split only if the verification finds dropped decisions.
-4. Draft the spec issue body, run the decision-checklist verification, then
-   file with `gh issue create` (repo: `prudentmildew/sudoku-qwen4` — verify
-   with `gh repo view --json nameWithOwner` before filing).
+1. `gh issue view 7` — the locked plan. Its Further Notes list the three slices
+   and the sub-issue/Blocked-by rules. Cite decisions as "see D7"; never
+   restate or reinterpret them.
+2. Skim `GLOSSARY.md` (vocabulary) and `docs/adr/0001-core-ui-boundary.md`
+   (testing boundary: DOM-free vitest, node environment).
+3. `docs/agents/issue-tracker.md` has the `gh` commands for sub-issues and
+   native blocking edges.
+4. File slice 1 (Seed → Puzzle → visible board) first; slices 2 and 3 cite it
+   as their blocker. Each slice ticket stays short — D-ids replace prose.
