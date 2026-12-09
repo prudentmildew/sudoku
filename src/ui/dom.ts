@@ -1,11 +1,35 @@
-// Cell construction (D31–D36): 81 real <button>s built once at startup,
-// roving tabindex with real DOM focus (D33), aria-labels (D34), is-conflict
-// class diffing (D36). Givens stay enabled — the DOM never lies about
-// interactivity (D35).
-//
-// Scaffold (#8): cell construction lands with the rendering slice.
+// Cell construction (D31–D35): 81 real <button>s built once at startup — no
+// innerHTML rebuilds, ever. Givens stay enabled (D35): the DOM never lies
+// about interactivity, so no Cell is ever disabled; guarding lives in the
+// state model (D7, lands with slice 2).
 
-/** Placeholder until the rendering slice builds the 81 Cells (D31–D36). */
-export function buildCells(): never {
-  throw new Error('buildCells: not implemented yet (scaffold #8)');
+import { BOARD_SIZE } from '../core/board';
+
+/** The built board: its container plus the 81 Cells in flat-index order (D1). */
+export interface BoardDom {
+  readonly root: HTMLDivElement;
+  readonly cells: readonly HTMLButtonElement[];
+}
+
+/**
+ * Build the 81 Cell elements once (D31) inside a `.board` container.
+ * Roving tabindex init (D33): exactly one Cell holds `tabindex="0"`, the
+ * rest `-1`; slice 2 moves the `0` with the Selection.
+ */
+export function buildBoard(): BoardDom {
+  const root = document.createElement('div');
+  root.className = 'board';
+
+  const cells: HTMLButtonElement[] = [];
+  for (let i = 0; i < BOARD_SIZE; i++) {
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cell';
+    cell.dataset.index = String(i);
+    cell.tabIndex = i === 0 ? 0 : -1;
+    root.append(cell);
+    cells.push(cell);
+  }
+
+  return { root, cells };
 }

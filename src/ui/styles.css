@@ -1,0 +1,101 @@
+/* Clean default look only — theming and visual polish are out of scope
+   (spec #7, Out of Scope). */
+
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 2rem 1rem;
+  background: #fafaf9;
+  color: #1c1917;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Seed strip (D24): current Seed as text plus a typed-seed input. */
+.seed-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.seed-strip code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.seed-strip input {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #a8a29e;
+  border-radius: 4px;
+}
+
+.seed-strip button {
+  font: inherit;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #a8a29e;
+  border-radius: 4px;
+  background: #fff;
+}
+
+/* Board: 9×9 grid of square Cells with 3×3 box outlines (D31). */
+.board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  width: min(92vw, 27rem);
+  aspect-ratio: 1;
+  border: 2px solid #1c1917;
+}
+
+.cell {
+  font: inherit;
+  font-size: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid #d6d3d1;
+  border-bottom: 1px solid #d6d3d1;
+  background: #fff;
+  color: inherit;
+}
+
+/* Givens are visually distinct from Blanks (ticket #9). */
+.cell.is-given {
+  font-weight: 700;
+}
+
+/* Roving tabindex (D33): the Cell holding the 0 gets a visible focus ring. */
+.cell:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+/* Edges of the grid and of the 3×3 boxes. */
+.cell:nth-child(9n) {
+  border-right: 0;
+}
+
+.cell:nth-child(n + 73) {
+  border-bottom: 0;
+}
+
+.cell:nth-child(3n):not(:nth-child(9n)) {
+  border-right: 2px solid #1c1917;
+}
+
+.cell:nth-child(n + 19):nth-child(-n + 27),
+.cell:nth-child(n + 46):nth-child(-n + 54) {
+  border-bottom: 2px solid #1c1917;
+}
