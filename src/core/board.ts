@@ -11,9 +11,12 @@
 /** The Board is 81 cells: 9 rows × 9 columns. */
 export const BOARD_SIZE = 81;
 
+/** One side of the grid: rows and columns run 0–GRID_SIZE - 1 (D1). */
+export const GRID_SIZE = 9;
+
 /** Flat index of the Cell at (row, col): `row * 9 + col` (D1). */
 export function cellIndex(row: number, col: number): number {
-  return row * 9 + col;
+  return row * GRID_SIZE + col;
 }
 
 /**
@@ -37,12 +40,12 @@ export function setCell(board: Uint8Array, index: number, digit: number): void {
 
 /** The row (0–8) of a flat Cell index. */
 export function rowOf(index: number): number {
-  return Math.floor(index / 9);
+  return Math.floor(index / GRID_SIZE);
 }
 
 /** The column (0–8) of a flat Cell index. */
 export function colOf(index: number): number {
-  return index % 9;
+  return index % GRID_SIZE;
 }
 
 /** The 3×3 box (0–8) of a flat Cell index: `floor(row/3) * 3 + floor(col/3)`. */

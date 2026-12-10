@@ -9,7 +9,7 @@
 // mutation path (D5–D8). Roving-tabindex DOM focus *is* the Selection
 // (D33, D10) — derived from the focused Cell, never stored in Game State.
 
-import { cellIndex, colOf, rowOf } from '../core/board';
+import { cellIndex, colOf, GRID_SIZE, rowOf } from '../core/board';
 import { createGameStore, type GameStore } from '../core/game';
 import { generate, type Puzzle } from '../core/generate';
 import type { Seed } from '../core/prng';
@@ -100,8 +100,8 @@ function moveSelection(
   rowDelta: number,
   colDelta: number,
 ): void {
-  const row = Math.min(Math.max(rowOf(from) + rowDelta, 0), 8);
-  const col = Math.min(Math.max(colOf(from) + colDelta, 0), 8);
+  const row = Math.min(Math.max(rowOf(from) + rowDelta, 0), GRID_SIZE - 1);
+  const col = Math.min(Math.max(colOf(from) + colDelta, 0), GRID_SIZE - 1);
   const to = cellIndex(row, col);
   const previous = board.cells[from];
   const target = board.cells[to];
@@ -175,8 +175,8 @@ export function main(): void {
   }
 
   const strip = buildSeedStrip();
-  const board = buildBoard();
-  app.append(strip.root, board.root);
+  const boardDom = buildBoard();
+  app.append(strip.root, boardDom.root);
 
   // The current game: its Puzzle (fixed-at-birth Givens) and its store (D8).
   // A new game replaces both — lifecycle lives outside the store (D4).
@@ -186,7 +186,10 @@ export function main(): void {
   /** Paint the current Game State (D34: a placed digit renders instantly). */
   function renderGame(): void {
     if (game === null) return;
-    renderBoard(board.cells, game.store.getState(), game.puzzle.givens);
+    // The Board and its Givens travel as two arguments by design: the store
+    // owns only the Board (D4 — Givens are a fixed birth constant, never
+    // Game State), so render receives them from their two owners.
+    renderBoard(boardDom.cells, game.store.getState(), game.puzzle.givens);
   }
 
   /** Generate the Seed's Puzzle, birth its store, and paint it; URL per D29. */
@@ -208,7 +211,7 @@ export function main(): void {
 
   // Every digit lands on the store (D5–D8); its guard turns illegal Moves
   // into silent no-ops (D7) — a digit on a Given does nothing at all (D35).
-  wireBoardKeys(board, (index, digit) => {
+  wireBoardKeys(boardDom, (index, digit) => {
     game?.store.applyMove({ index, digit });
   });
 
