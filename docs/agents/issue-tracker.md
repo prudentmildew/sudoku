@@ -4,15 +4,25 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 ## Claiming tickets
 
-When picking up an implementation ticket — in any flow, wayfinding or direct — that is open and labelled `ready-for-agent`, claim it as the session's first write, in one atomic call:
+The **native issue status** — the core Issues REST API — is king. Every issue carries a status (`Backlog`, `Todo`, `In progress`, `In review`, `Done`, `Not planned`, `Duplicate`; API 2026-03-10), and a GitHub workflow mirrors it onto the [Sudoku (Qwen4)](https://github.com/users/prudentmildew/projects/5) board (Todo / In Progress / Done) within ~20s, matching by name. Two rules follow from that mirror:
+
+- Only the three names shared by both vocabularies propagate — `Todo`, `In progress`, `Done`. A status with no same-named board option (e.g. `Backlog`) leaves the board untouched, so never use one when a shared name exists.
+- The API spells it `In progress`, the board option reads `In Progress`; the workflow matches them. Use the API's spelling in calls.
+
+When picking up an implementation ticket — in any flow, wayfinding or direct — that is open and labelled `ready-for-agent`, claim it as the session's first write. One PATCH saves status, assignees, and labels together — but `labels` *replaces* the whole set, so read the current labels first and swap `ready-for-agent` → `in-progress`, keeping everything else:
 
 ```
-gh issue edit <n> --add-label "in-progress" --remove-label "ready-for-agent" --add-assignee @me
+gh issue view <n> --json labels --jq '[.labels[].name | select(. != "ready-for-agent")]'
+gh api --method PATCH repos/prudentmildew/sudoku-qwen4/issues/<n> \
+  -f status='In progress' \
+  -f 'assignees[]=prudentmildew' \
+  -f 'labels[]=in-progress' \
+  -f 'labels[]=<each remaining label from the read>'
 ```
 
-- The **board is the status of record**: every issue sits on the [Sudoku (Qwen4)](https://github.com/users/prudentmildew/projects/5) project with a Status of Todo / In Progress / Done. A GitHub workflow mirrors label ↔ board status in both directions (and closing an issue lands it on Done by itself), so the label call above is all the tooling ever needs — no `read:project`/`project` scope, no direct board writes.
-- `@me` is the authenticated account (the repo owner), so a claimed ticket is assigned to the human while an agent drives it.
-- `in-progress` replaces `ready-for-agent` for the ticket's working life, so frontier queries never offer a claimed ticket. A mid-ticket pause (see `docs/agents/checkpointing.md`) keeps both the label and the assignee — the handoff comment carries resumption context.
+- `prudentmildew` is the repo owner's login (the authenticated account), so a claimed ticket is assigned to the human while an agent drives it.
+- Closing the issue sets status `Done` by itself (`state_reason: completed`), and the board follows.
+- A mid-ticket pause (see `docs/agents/checkpointing.md`) keeps everything as-is — the handoff comment carries resumption context.
 - The wayfinding **Claim** convention below is this same rule, specialized.
 
 ## Conventions
