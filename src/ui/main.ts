@@ -1,20 +1,34 @@
 // Browser entry point (D41): wires seed → Puzzle → playable board (slices
-// 1–2). ui/ → core/ is the only public direction (D43, ADR-0001); DOM access
+// 1–3). ui/ → core/ is the only public direction (D43, ADR-0001); DOM access
 // lives only in ui/.
 //
 // Seed surfaces (D24): the URL is the shareable pointer (D29, in ./url) and
 // the seed strip shows the current Seed as text with a typed-seed input.
 //
 // Play (slice 2, #10): every digit goes through applyMove, the single
-// mutation path (D5–D8). Roving-tabindex DOM focus *is* the Selection
-// (D33, D10) — derived from the focused Cell, never stored in Game State.
+// mutation path (D5–D8). DOM focus *is* the Selection (D33, D10) — never
+// stored in Game State.
+//
+// End game (slice 3, #11): Conflicts and Win are derived per render (D11,
+// D12); the pipeline is the pure computeUpdates diff + thin applyUpdates
+// glue (D38), fed by the one store subscription — Selection changes call
+// render directly (D39). Win announces via a role="status" live region; the
+// board never locks (D37).
 
 import { cellIndex, colOf, GRID_SIZE, rowOf } from '../core/board';
 import { createGameStore, type GameStore } from '../core/game';
 import { generate, type Puzzle } from '../core/generate';
 import type { Seed } from '../core/prng';
-import { buildBoard, type BoardDom } from './dom';
-import { renderBoard } from './render';
+import { findConflicts, isWin } from '../core/rules';
+import {
+  buildBoard,
+  buildSeedStrip,
+  buildWinBanner,
+  type BoardDom,
+  type SeedStrip,
+  type WinBanner,
+} from './dom';
+import { applyUpdates, computeUpdates, type RenderedSnapshot } from './render';
 import './styles.css';
 import {
   onPopstate,
@@ -28,47 +42,6 @@ import {
  * push, a seedless cold load replaces, and a restored URL keeps its entry.
  */
 type HistoryMode = 'push' | 'replace' | 'keep';
-
-/** The seed strip's live parts: the Seed text, the typed-seed input, buttons. */
-interface SeedStrip {
-  readonly root: HTMLDivElement;
-  readonly seedValue: HTMLElement;
-  readonly seedInput: HTMLInputElement;
-  readonly loadButton: HTMLButtonElement;
-  readonly newGameButton: HTMLButtonElement;
-}
-
-/**
- * Seed strip (D24): the current Seed as text, plus a typed-seed input with a
- * Load button and the "New game" button (D28). No copy button — sharing means
- * copying the address bar.
- */
-function buildSeedStrip(): SeedStrip {
-  const root = document.createElement('div');
-  root.className = 'seed-strip';
-
-  const seedLabel = document.createElement('span');
-  seedLabel.textContent = 'Seed:';
-
-  const seedValue = document.createElement('code');
-
-  const seedInput = document.createElement('input');
-  seedInput.type = 'text';
-  seedInput.setAttribute('aria-label', 'Seed');
-  seedInput.placeholder = 'type a seed';
-
-  const loadButton = document.createElement('button');
-  loadButton.type = 'button';
-  loadButton.textContent = 'Load';
-
-  const newGameButton = document.createElement('button');
-  newGameButton.type = 'button';
-  newGameButton.textContent = 'New game';
-
-  root.append(seedLabel, seedValue, seedInput, loadButton, newGameButton);
-
-  return { root, seedValue, seedInput, loadButton, newGameButton };
-}
 
 /** Arrow keys as (row delta, col delta) — the Selection's moves (D33). */
 const ARROW_DELTAS: Readonly<Record<string, readonly [number, number]>> = {
@@ -168,6 +141,94 @@ function wireSeedStrip(
   });
 }
 
+/**
+ * A playing session: the current game behind three verbs — start (a new
+ * game), play (a digit), render (one pipeline pass).
+ */
+interface GameSession {
+  start(seed: Seed, history: HistoryMode): void;
+  play(index: number, digit: number): void;
+  render(): void;
+}
+
+/**
+ * One cell-pipeline pass (D38): derive Conflicts and Selection, run the pure
+ * diff against the last-rendered snapshot, apply only what changed (D32,
+ * D36), and hand back the new snapshot.
+ */
+function renderCells(
+  boardDom: BoardDom,
+  prev: RenderedSnapshot | null,
+  board: Uint8Array,
+  givens: Uint8Array,
+): RenderedSnapshot {
+  const conflicts = findConflicts(board);
+  const selection = focusedCellIndex(boardDom.cells);
+  const updates = computeUpdates(prev, board, selection, conflicts, givens);
+  applyUpdates(boardDom.cells, updates);
+  return { givens, board, selection, conflicts };
+}
+
+/**
+ * Show or hide the Win surface (D37). The announcement fires when the text
+ * lands in the live region; it clears when the board stops being won.
+ */
+function paintWinBanner(banner: WinBanner, shown: boolean): void {
+  banner.root.hidden = !shown;
+  banner.liveRegion.textContent = shown ? 'You win!' : '';
+}
+
+function createGameSession(
+  boardDom: BoardDom,
+  winBanner: WinBanner,
+  seedValue: HTMLElement,
+): GameSession {
+  // The current game (D8); a new game replaces it — lifecycle lives outside
+  // the store (D4). The snapshot is the diff baseline (D32), reset by every
+  // new game: Givens change at birth, and a digit-only diff cannot see it.
+  let game: { puzzle: Puzzle; store: GameStore } | null = null;
+  let unsubscribeStore: (() => void) | null = null;
+  let lastRendered: RenderedSnapshot | null = null;
+  let winShown = false;
+
+  /**
+   * One render pass (D38, D39): derive, diff, apply — Conflicts and Win
+   * computed fresh every time (D11, D12). The board never locks on Win
+   * (D37): no code path could.
+   */
+  function render(): void {
+    if (game === null) return;
+    const board = game.store.getState();
+    lastRendered = renderCells(boardDom, lastRendered, board, game.puzzle.givens);
+    const won = isWin(board);
+    if (won !== winShown) {
+      winShown = won;
+      paintWinBanner(winBanner, won);
+    }
+  }
+
+  /** Generate the Seed's Puzzle, birth its store, and paint it; URL per D29. */
+  function start(seed: Seed, history: HistoryMode): void {
+    const puzzle = generate(seed);
+    const store = createGameStore(puzzle);
+    unsubscribeStore?.();
+    game = { puzzle, store };
+    lastRendered = null;
+    // The one subscription (D39) feeds the render — no second channel.
+    unsubscribeStore = store.subscribe(render);
+    render();
+    seedValue.textContent = seed;
+    if (history === 'push') pushSeedIntoUrl(seed);
+    else if (history === 'replace') replaceSeedInUrl(seed);
+  }
+
+  function play(index: number, digit: number): void {
+    game?.store.applyMove({ index, digit });
+  }
+
+  return { start, play, render };
+}
+
 export function main(): void {
   const app = document.querySelector('#app');
   if (app === null) {
@@ -176,46 +237,30 @@ export function main(): void {
 
   const strip = buildSeedStrip();
   const boardDom = buildBoard();
-  app.append(strip.root, boardDom.root);
+  const winBanner = buildWinBanner();
+  app.append(strip.root, winBanner.liveRegion, winBanner.root, boardDom.root);
 
-  // The current game: its Puzzle (fixed-at-birth Givens) and its store (D8).
-  // A new game replaces both — lifecycle lives outside the store (D4).
-  let game: { puzzle: Puzzle; store: GameStore } | null = null;
-  let unsubscribeStore: (() => void) | null = null;
+  const session = createGameSession(boardDom, winBanner, strip.seedValue);
 
-  /** Paint the current Game State (D34: a placed digit renders instantly). */
-  function renderGame(): void {
-    if (game === null) return;
-    // The Board and its Givens travel as two arguments by design: the store
-    // owns only the Board (D4 — Givens are a fixed birth constant, never
-    // Game State), so render receives them from their two owners.
-    renderBoard(boardDom.cells, game.store.getState(), game.puzzle.givens);
-  }
+  // D30: the banner's single action — a fresh random-seeded game;
+  // user-initiated, so pushState (D29). Until this click the URL carried the
+  // won game's Seed.
+  winBanner.playAgainButton.addEventListener('click', () => {
+    session.start(randomSeed(), 'push');
+  });
 
-  /** Generate the Seed's Puzzle, birth its store, and paint it; URL per D29. */
-  function startGame(seed: Seed, history: HistoryMode): void {
-    const puzzle = generate(seed);
-    const store = createGameStore(puzzle);
-    unsubscribeStore?.();
-    game = { puzzle, store };
-    // The one subscription (D39) feeds the render; keyboard play never opens
-    // a second notification channel.
-    unsubscribeStore = store.subscribe(renderGame);
-    renderGame();
-    strip.seedValue.textContent = seed;
-    if (history === 'push') pushSeedIntoUrl(seed);
-    else if (history === 'replace') replaceSeedInUrl(seed);
-  }
-
-  wireSeedStrip(strip, startGame);
+  wireSeedStrip(strip, session.start);
 
   // Every digit lands on the store (D5–D8); its guard turns illegal Moves
   // into silent no-ops (D7) — a digit on a Given does nothing at all (D35).
-  wireBoardKeys(boardDom, (index, digit) => {
-    game?.store.applyMove({ index, digit });
-  });
+  wireBoardKeys(boardDom, session.play);
 
-  boot(startGame);
+  // Selection changes call render directly (D39) — no second notification
+  // channel. DOM focus *is* the Selection (D33); the diff makes the call a
+  // no-op today (native focus paints the ring).
+  boardDom.root.addEventListener('focusin', session.render);
+
+  boot(session.start);
 }
 
 /**

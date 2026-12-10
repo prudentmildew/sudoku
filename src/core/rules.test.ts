@@ -13,7 +13,7 @@ function blankBoard(): Uint8Array {
   return new Uint8Array(BOARD_SIZE);
 }
 
-describe('findConflicts', () => {
+describe('findConflicts: peer units', () => {
   it('flags both cells when two peers in a row share a digit', () => {
     const board = blankBoard();
     setCell(board, cellIndex(0, 0), 5);
@@ -38,6 +38,9 @@ describe('findConflicts', () => {
     expect(findConflicts(board)).toEqual(new Set([cellIndex(3, 3), cellIndex(5, 5)]));
   });
 
+});
+
+describe('findConflicts: silence and clearing', () => {
   it('stays silent when peers hold different digits', () => {
     const board = blankBoard();
     setCell(board, cellIndex(0, 0), 5);
