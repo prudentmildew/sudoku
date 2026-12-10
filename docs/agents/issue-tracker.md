@@ -23,6 +23,7 @@ gh api --method PATCH repos/prudentmildew/sudoku-qwen4/issues/<n> \
 - `prudentmildew` is the repo owner's login (the authenticated account), so a claimed ticket is assigned to the human while an agent drives it.
 - Closing the issue sets status `Done` by itself (`state_reason: completed`), and the board follows.
 - A mid-ticket pause (see `docs/agents/checkpointing.md`) keeps everything as-is — the handoff comment carries resumption context.
+- Resumption **is** a claim: a fresh session picking up from a handoff comment makes this PATCH its first write, even if an earlier session drove the ticket. Never assume a previous session already did the swap — check the labels.
 - The wayfinding **Claim** convention below is this same rule, specialized.
 
 ## Conventions
@@ -35,7 +36,7 @@ gh api --method PATCH repos/prudentmildew/sudoku-qwen4/issues/<n> \
 - **Count open blockers**: `gh api repos/<owner>/<repo>/issues/<n> --jq .issue_dependencies_summary.blocked_by` (open blockers only; 0 means startable). `gh issue view <n> --json blockedBy` also lists closed blockers, so filter it: `--jq '[.blockedBy.nodes[] | select(.state == "OPEN")] | length'`.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
-- **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
+- **Close**: post the explanation with `gh issue comment <number> --body "..."`, strip every triage label from the `docs/agents/triage-labels.md` table (`gh issue edit <number> --remove-label <label>` per stale label — a closed ticket keeps domain labels like `spec` only, never `ready-for-agent` or `in-progress`), then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0. The `triage-label-cleanup` workflow (`.github/workflows/triage-label-cleanup.yml`) strips any triage label left on a closed issue as a backstop — do the removal by hand anyway, so the tracker is truthful in the moment, not a minute later.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 

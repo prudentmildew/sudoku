@@ -1,0 +1,47 @@
+# Backstop for the close-time label rule in docs/agents/issue-tracker.md:
+# a closed ticket keeps domain labels (e.g. `spec`) only — every triage label
+# from docs/agents/triage-labels.md is stripped when an issue is closed.
+# The agents and humans still do the swap at claim and the cleanup at close
+# by hand; this makes forgetting it impossible.
+
+name: triage-label-cleanup
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  issues: write
+
+jobs:
+  strip-triage-labels:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const triage = [
+              'needs-triage',
+              'needs-info',
+              'ready-for-agent',
+              'ready-for-human',
+              'wontfix',
+              'in-progress',
+            ];
+            const number = context.payload.issue.number;
+            const stale = context.payload.issue.labels
+              .map((label) => label.name)
+              .filter((name) => triage.includes(name));
+            if (stale.length === 0) {
+              core.info(`#${number}: no triage labels to strip`);
+              return;
+            }
+            for (const name of stale) {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: number,
+                name,
+              });
+            }
+            core.info(`#${number}: stripped ${stale.join(', ')}`);
