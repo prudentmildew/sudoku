@@ -46,7 +46,21 @@ The `src/` split is enforced by lint, per [ADR 0001](docs/adr/0001-core-ui-bound
 - `docs/research/` — research findings feeding implementation decisions
 - `docs/agents/` — agent conventions (issue tracker, triage labels, domain docs)
 - `docs/adr/` — architecture decision records
+- `docs/transcripts/` — exported OpenCode conversation transcripts (see below)
 - `.agents/` — agent skill definitions
+
+## Conversation transcripts
+
+Work conversations are exported to `docs/transcripts/` as per-session Markdown
+(your prompts, assistant replies and reasoning; tool calls reduced to one-line
+summaries, tool outputs dropped). Run `npm run transcript` — or ask the agent
+to "export this session" — to (re)export the current session; re-exporting
+overwrites the same file, so git history keeps the snapshots.
+
+```sh
+npm run transcript                                  # current / newest session
+node scripts/export-transcript.mjs ses_…           # a specific session
+```
 
 ## Contributing / agent workflow
 
