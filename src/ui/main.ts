@@ -184,13 +184,12 @@ function createGameSession(
   seedValue: HTMLElement,
 ): GameSession {
   // The current game (D8); a new game replaces it — lifecycle lives outside
-  // the store (D4). The snapshot is the diff baseline (D32), reset by every
-  // new game: Givens change at birth, and a digit-only diff cannot see it.
+  // the store (D4). Both per-game flags reset by every new game: Givens change
+  // at birth (a digit-only diff cannot see it), and the banner must not survive.
   let game: { puzzle: Puzzle; store: GameStore } | null = null;
   let unsubscribeStore: (() => void) | null = null;
   let lastRendered: RenderedSnapshot | null = null;
   let winShown = false;
-
   /**
    * One render pass (D38, D39): derive, diff, apply — Conflicts and Win
    * computed fresh every time (D11, D12). The board never locks on Win
@@ -214,6 +213,7 @@ function createGameSession(
     unsubscribeStore?.();
     game = { puzzle, store };
     lastRendered = null;
+    winShown = false;
     // The one subscription (D39) feeds the render — no second channel.
     unsubscribeStore = store.subscribe(render);
     render();
