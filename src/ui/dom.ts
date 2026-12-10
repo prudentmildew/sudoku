@@ -1,7 +1,7 @@
 // Cell construction (D31–D35): 81 real <button>s built once at startup — no
 // innerHTML rebuilds, ever. Givens stay enabled (D35): the DOM never lies
 // about interactivity, so no Cell is ever disabled; guarding lives in the
-// state model (D7, lands with slice 2).
+// state model (D7, in core/game).
 
 import { BOARD_SIZE } from '../core/board';
 
@@ -14,7 +14,7 @@ export interface BoardDom {
 /**
  * Build the 81 Cell elements once (D31) inside a `.board` container.
  * Roving tabindex init (D33): exactly one Cell holds `tabindex="0"`, the
- * rest `-1`; slice 2 moves the `0` with the Selection.
+ * rest `-1`; the arrow keys in main.ts shift the `0` with the Selection.
  */
 export function buildBoard(): BoardDom {
   const root = document.createElement('div');

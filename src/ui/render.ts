@@ -1,25 +1,25 @@
-// Rendering (D31, D34): paint a Puzzle onto the built Cells — digit text,
+// Rendering (D31, D34): paint a Board onto the built Cells — digit text,
 // `is-given` class, and the accessible name "Row r, column c, N, given" /
 // "… blank". The cells are built once (D31); rendering only touches text,
 // classes, and labels — never structure.
 //
-// The full diff pipeline (last-rendered snapshot, computeUpdates/applyUpdates,
-// D32/D38) lands with slice 2, alongside the store subscription (D39); slice
-// 1 renders the fresh Puzzle once per game.
+// Slice 2 (#10) repaints on every store change. The diff pipeline (last-
+// rendered snapshot, computeUpdates/applyUpdates, D32/D38) lands with
+// slice 3 (#11), alongside the conflict rendering that extends it.
 
 import { colOf, getCell, rowOf } from '../core/board';
-import type { Puzzle } from '../core/generate';
 
-/** Paint `puzzle` onto the 81 Cells: digits, given styling, aria-labels (D34). */
+/** Paint `board` onto the 81 Cells: digits, given styling, aria-labels (D34). */
 export function renderBoard(
   cells: readonly HTMLButtonElement[],
-  puzzle: Puzzle,
+  board: Uint8Array,
+  givens: Uint8Array,
 ): void {
   for (let i = 0; i < cells.length; i++) {
     const cell = cells[i];
     if (cell === undefined) continue;
-    const digit = getCell(puzzle.board, i);
-    const isGiven = getCell(puzzle.givens, i) !== 0;
+    const digit = getCell(board, i);
+    const isGiven = getCell(givens, i) !== 0;
     cell.textContent = digit === 0 ? '' : String(digit);
     cell.classList.toggle('is-given', isGiven);
     cell.setAttribute('aria-label', cellLabel(i, digit, isGiven));
